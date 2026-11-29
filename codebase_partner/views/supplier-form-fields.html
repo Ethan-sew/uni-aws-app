@@ -1,6 +1,7 @@
-<div class="alert alert-primary">
-    All fields are required
-</div>
+<p class="required-note">
+    All fields are required.
+</p>
+<div class="student-fields">
 <div class="form-group">
     <label for="name">Name</label>
     <input value="{{supplier.name}}" type="text" class="form-control" required id="name" name="name" aria-describedby="nameHelp" placeholder="Enter name">
@@ -30,5 +31,6 @@
     <label for="phone">Phone</label>
     <input value="{{supplier.phone}}" type="text" class="form-control" required id="phone" name="phone" aria-describedby="phoneHelp" placeholder="enter phone">
     <small id="phoneHelp" class="form-text text-muted">Phone number for this student</small>
+</div>
 </div>
 <script src="/js/students.js" defer></script>

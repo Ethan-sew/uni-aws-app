@@ -1,10 +1,13 @@
 {{>header}}
 <div class="container">
     {{>nav}}
-    <div class="container">
+    <div class="welcome-panel">
         <h1>Welcome</h1>
         <p>Use this app to keep track of your student inquiries</p>
-        <p><a href="/students">List of students</a></p>
+        <div class="welcome-actions">
+            <a class="btn btn-primary" href="/students">List of students</a>
+            <a class="btn btn-outline-secondary" href="/supplier-add">Add a new student</a>
+        </div>
     </div>
 </div>
 {{>footer}}

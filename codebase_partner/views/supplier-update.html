@@ -1,6 +1,13 @@
 {{>header}}
 <div class="container">
     {{>nav}}
+    <div class="page-heading form-heading">
+        <div>
+            <a class="back-link" href="/students">&larr; Back to students</a>
+            <h1>Edit student</h1>
+            <p class="page-description">Review and update the student’s contact details.</p>
+        </div>
+    </div>
     <div class="mt-2">
         {{#errors}}
         <div class="alert alert-warning" role="alert">
@@ -9,16 +16,22 @@
         {{/errors}}
     </div>
     {{#supplier}}
-    <form action="/supplier-update" method="POST">
+    <form action="/supplier-update" method="POST" class="student-form">
         <input type="hidden" id="id" name="id" value="{{id}}">
         {{>supplier-form-fields}}
-        <button type="submit" class="btn btn-primary">Submit</button>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a class="btn btn-outline-secondary" href="/students">Cancel</a>
+        </div>
     </form>
 
-    <!-- Button trigger modal -->
-    <button type="button" class="float-right btn btn-danger" data-toggle="modal" data-target="#exampleModal">
+    <!-- Deletion stays separate from saving the form. -->
+    <div class="delete-section">
+    <p>Remove this student record</p>
+    <button type="button" class="btn btn-outline-danger" data-toggle="modal" data-target="#exampleModal">
         Delete this student
     </button>
+    </div>
 
     <!-- Modal -->
     <div class="modal fade" id="exampleModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
