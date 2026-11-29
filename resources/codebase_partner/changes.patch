@@ -1,0 +1,289 @@
+--- a/views/supplier-form-fields.html
++++ b/views/supplier-form-fields.html
+@@ -3,31 +3,32 @@
+ </div>
+ <div class="form-group">
+     <label for="name">Name</label>
+-    <input value="{{supplier.name}}" type="text" class="form-control" id="name" name="name" aria-describedby="nameHelp" placeholder="Enter name">
++    <input value="{{supplier.name}}" type="text" class="form-control" required id="name" name="name" aria-describedby="nameHelp" placeholder="Enter name">
+     <small id="nameHelp" class="form-text text-muted">Name of this student</small>
+ </div>
+ <div class="form-group">
+     <label for="address">Address</label>
+-    <input value="{{supplier.address}}" type="text" class="form-control" id="address" name="address" aria-describedby="addressHelp" placeholder="enter address">
++    <input value="{{supplier.address}}" type="text" class="form-control" required id="address" name="address" aria-describedby="addressHelp" placeholder="enter address">
+     <small id="addressHelp" class="form-text text-muted">Address for this student</small>
+ </div>
+ <div class="form-group">
+     <label for="city">City</label>
+-    <input value="{{supplier.city}}" type="text" class="form-control" id="city" name="city" aria-describedby="cityHelp" placeholder="enter city">
++    <input value="{{supplier.city}}" type="text" class="form-control" required id="city" name="city" aria-describedby="cityHelp" placeholder="enter city">
+     <small id="cityHelp" class="form-text text-muted">City for this student</small>
+ </div>
+ <div class="form-group">
+     <label for="state">State</label>
+-    <input value="{{supplier.state}}" type="text" class="form-control" id="state" name="state" aria-describedby="stateHelp" placeholder="enter state">
++    <input value="{{supplier.state}}" type="text" class="form-control" required id="state" name="state" aria-describedby="stateHelp" placeholder="enter state">
+     <small id="stateHelp" class="form-text text-muted">State for this student</small>
+ </div>
+ <div class="form-group">
+     <label for="email">Email</label>
+-    <input value="{{supplier.email}}" type="email" class="form-control" id="email" name="email" aria-describedby="emailHelp" placeholder="enter email">
++    <input value="{{supplier.email}}" type="email" class="form-control" required id="email" name="email" aria-describedby="emailHelp" placeholder="enter email">
+     <small id="emailHelp" class="form-text text-muted">Email for this student</small>
+ </div>
+ <div class="form-group">
+     <label for="phone">Phone</label>
+-    <input value="{{supplier.phone}}" type="text" class="form-control" id="phone" name="phone" aria-describedby="phoneHelp" placeholder="enter phone">
++    <input value="{{supplier.phone}}" type="text" class="form-control" required id="phone" name="phone" aria-describedby="phoneHelp" placeholder="enter phone">
+     <small id="phoneHelp" class="form-text text-muted">Phone number for this student</small>
+-</div>
+\ No newline at end of file
++</div>
++<script src="/js/students.js" defer></script>
+--- a/views/supplier-list-all.html
++++ b/views/supplier-list-all.html
+@@ -2,6 +2,16 @@
+ <div class="container">
+     {{>nav}}
+     <h1>All students</h1>
++    {{#message}}
++    <div class="alert alert-success" role="status">{{message}}</div>
++    {{/message}}
++    <div class="form-group">
++        <label for="student-search">Search students by name, city or email</label>
++        <input type="search" class="form-control" id="student-search"
++               placeholder="Type a name, city or email" aria-controls="student-rows"
++               aria-describedby="student-search-status">
++        <small id="student-search-status" class="form-text text-muted" role="status" aria-live="polite"></small>
++    </div>
+     <table class="table table-hover">
+         <thead>
+         <tr>
+@@ -14,22 +24,26 @@
+             <th scope="col"></th>
+         </tr>
+         </thead>
+-        <tbody>
++        <tbody id="student-rows">
+         {{#students}}
+-        <tr>
+-            <th scope="row">{{name}}</th>
++        <tr data-student-row>
++            <th scope="row" data-search-field>{{name}}</th>
+             <td>{{address}}</td>
+-            <td>{{city}}</td>
++            <td data-search-field>{{city}}</td>
+             <td>{{state}}</td>
+-            <td>{{email}}</td>
++            <td data-search-field>{{email}}</td>
+             <td>{{phone}}</td>
+             <td><h4><span class="badge badge-info"><a class="text-light"
+                                                       href="/supplier-update/{{id}}">edit</a></span></h4></td>
+         </tr>
+         {{/students}}
++        <tr id="student-no-results" hidden>
++            <td colspan="7">No students match your search.</td>
++        </tr>
+         </tbody>
+     </table>
+     <h4><a class="badge badge-success" href="/supplier-add">Add a new student</a></h4>
+ 
+ </div>
++<script src="/js/students.js" defer></script>
+ {{>footer}}
+--- a/views/supplier-update.html
++++ b/views/supplier-update.html
+@@ -34,7 +34,7 @@
+                     Are you sure you want to delete student {{name}}?
+                 </div>
+                 <div class="modal-footer">
+-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
++                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                     <form action="/supplier-remove/{{id}}" method="POST">
+                         <button type="submit" class="float-right btn btn-danger">Delete this student</button>
+                     </form>
+--- a/app/controller/supplier.controller.js
++++ b/app/controller/supplier.controller.js
+@@ -6,12 +6,13 @@
+ 
+ exports.create = [
+ 
+-    // Validate and sanitize the name field.
+-    body('name', 'The student name is required').trim().isLength({min: 1}).escape(),
+-    body('address', 'The student address is required').trim().isLength({min: 1}).escape(),
+-    body('city', 'The student city is required').trim().isLength({min: 1}).escape(),
+-    body('state', 'The student state is required').trim().isLength({min: 1}).escape(),
+-    body('phone', 'Phone number should be 10 digit number plus optional country code').trim().isMobilePhone().escape(),
++    // Validate required fields and trim submitted values. Mustache escapes displayed values.
++    body('name', 'The student name is required').trim().isLength({min: 1}),
++    body('address', 'The student address is required').trim().isLength({min: 1}),
++    body('city', 'The student city is required').trim().isLength({min: 1}),
++    body('state', 'The student state is required').trim().isLength({min: 1}),
++    body('email', 'Enter a valid email address').trim().isEmail(),
++    body('phone', 'Phone number should be 10 digit number plus optional country code').trim().isMobilePhone(),
+ 
+     // Process request after validation and sanitization.
+     (req, res, next) => {
+@@ -19,18 +20,18 @@
+         // Extract the validation errors from a request.
+         const errors = validationResult(req);
+ 
+-        // Create a genre object with escaped and trimmed data.
++        // Preserve submitted values when redisplaying a validation error.
+         const supplier = new Supplier(req.body);
+ 
+         if (!errors.isEmpty()) {
+             // There are errors. Render the form again with sanitized values/error messages.
+-            res.render('supplier-add', {title: 'Create Genre', supplier: supplier, errors: errors.array()});
++            res.status(400).render('supplier-add', {supplier: supplier, errors: errors.array()});
+         } else {
+             // Data from form is valid., save to db
+             Supplier.create(supplier, (err, data) => {
+                 if (err)
+-                    res.render("500", {message: `Error occurred while creating the Student.`});
+-                else res.redirect("/students");
++                    res.status(500).render("500", {message: `Error occurred while creating the Student.`});
++                else res.redirect("/students?status=added");
+             });
+         }
+     }
+@@ -39,8 +40,18 @@
+ exports.findAll = (req, res) => {
+     Supplier.getAll((err, data) => {
+         if (err)
+-            res.render("500", {message: "The was a problem retrieving the list of students"});
+-        else res.render("supplier-list-all", {students: data});
++            res.status(500).render("500", {message: "There was a problem retrieving the list of students"});
++        else {
++            const messages = {
++                added: "Student added successfully.",
++                updated: "Student updated successfully.",
++                deleted: "Student deleted successfully."
++            };
++            const status = req.query.status;
++            const message = typeof status === "string" && Object.prototype.hasOwnProperty.call(messages, status)
++                ? messages[status] : null;
++            res.render("supplier-list-all", {students: data, message: message});
++        }
+     });
+ };
+ 
+@@ -52,7 +63,7 @@
+                     message: `Not found Student with id ${req.params.id}.`
+                 });
+             } else {
+-                res.render("500", {message: `Error retrieving student with id ${req.params.id}`});
++                res.status(500).render("500", {message: `Error retrieving student with id ${req.params.id}`});
+             }
+         } else res.render("supplier-update", {supplier: data});
+     });
+@@ -61,12 +72,13 @@
+ 
+ exports.update = [
+ 
+-    // Validate and sanitize the name field.
+-    body('name', 'The student name is required').trim().isLength({min: 1}).escape(),
+-    body('address', 'The student address is required').trim().isLength({min: 1}).escape(),
+-    body('city', 'The student city is required').trim().isLength({min: 1}).escape(),
+-    body('state', 'The student state is required').trim().isLength({min: 1}).escape(),
+-    body('phone', 'Phone number should be 10 digit number plus optional country code').trim().isMobilePhone().escape(),
++    // Validate required fields and trim submitted values. Mustache escapes displayed values.
++    body('name', 'The student name is required').trim().isLength({min: 1}),
++    body('address', 'The student address is required').trim().isLength({min: 1}),
++    body('city', 'The student city is required').trim().isLength({min: 1}),
++    body('state', 'The student state is required').trim().isLength({min: 1}),
++    body('email', 'Enter a valid email address').trim().isEmail(),
++    body('phone', 'Phone number should be 10 digit number plus optional country code').trim().isMobilePhone(),
+ 
+     // Process request after validation and sanitization.
+     (req, res, next) => {
+@@ -74,13 +86,12 @@
+         // Extract the validation errors from a request.
+         const errors = validationResult(req);
+ 
+-        // Create a genre object with escaped and trimmed data.
++        // Preserve submitted values when redisplaying a validation error.
+         const supplier = new Supplier(req.body);
+-        supplier.i
+ 
+         if (!errors.isEmpty()) {
+             // There are errors. Render the form again with sanitized values/error messages.
+-            res.render('supplier-update', {supplier: supplier, errors: errors.array()});
++            res.status(400).render('supplier-update', {supplier: supplier, errors: errors.array()});
+         } else {
+             // Data from form is valid., save to db
+             Supplier.updateById(
+@@ -93,9 +104,9 @@
+                                 message: `Student with id ${req.body.id} Not found.`
+                             });
+                         } else {
+-                            res.render("500", {message: `Error updating Student with id ${req.body.id}`});
++                            res.status(500).render("500", {message: `Error updating Student with id ${req.body.id}`});
+                         }
+-                    } else res.redirect("/students");
++                    } else res.redirect("/students?status=updated");
+                 }
+             );
+         }
+@@ -110,16 +121,16 @@
+                     message: `Not found Student with id ${req.params.id}.`
+                 });
+             } else {
+-                res.render("500", {message: `Could not delete Student with id ${req.body.id}`});
++                res.status(500).render("500", {message: `Could not delete Student with id ${req.params.id}`});
+             }
+-        } else res.redirect("/students");
++        } else res.redirect("/students?status=deleted");
+     });
+ };
+ 
+ exports.removeAll = (req, res) => {
+     Supplier.removeAll((err, data) => {
+         if (err)
+-            res.render("500", {message: `Some error occurred while removing all students.`});
++            res.status(500).render("500", {message: `Some error occurred while removing all students.`});
+         else res.send({message: `All students were deleted successfully!`});
+     });
+ };
+\ No newline at end of file
+--- /dev/null
++++ b/public/js/students.js
+@@ -0,0 +1,37 @@
++"use strict";
++
++// Use native browser validation and also reject whitespace-only required fields.
++document.querySelectorAll("form input[required]").forEach(function (input) {
++    function validateRequired() {
++        input.setCustomValidity(input.value && !input.value.trim()
++            ? "Please enter a value, not just spaces." : "");
++    }
++    input.addEventListener("input", validateRequired);
++    validateRequired();
++});
++
++// Filter rendered rows only. Searching never sends a request or changes records.
++const search = document.getElementById("student-search");
++if (search) {
++    const rows = Array.from(document.querySelectorAll("[data-student-row]"));
++    const empty = document.getElementById("student-no-results");
++    const status = document.getElementById("student-search-status");
++    function filterStudents() {
++        const query = search.value.trim().toLowerCase();
++        let matches = 0;
++        rows.forEach(function (row) {
++            const matched = Array.from(row.querySelectorAll("[data-search-field]"))
++                .some(function (cell) {
++                    return cell.textContent.toLowerCase().includes(query);
++                });
++            row.hidden = !matched;
++            if (matched) matches += 1;
++        });
++        empty.hidden = matches > 0;
++        empty.cells[0].textContent = rows.length
++            ? "No students match your search." : "No students have been added yet.";
++        status.textContent = "Showing " + matches + " of " + rows.length + " students.";
++    }
++    search.addEventListener("input", filterStudents);
++    filterStudents();
++}
