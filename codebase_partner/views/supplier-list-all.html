@@ -1,23 +1,39 @@
 {{>header}}
-<div class="container">
+<div class="container app-shell">
     {{>nav}}
     <div class="page-heading">
         <div>
-            <h1>All students</h1>
-            <p class="page-description">View and manage student records.</p>
+            <p class="eyebrow">STUDENT MANAGEMENT</p>
+            <h1>Student directory</h1>
+            <p class="page-description">Find and manage student records in one place.</p>
         </div>
-        <a class="btn btn-primary" href="/supplier-add">Add a new student</a>
+        <a class="btn btn-primary add-student-button" href="/supplier-add">+ Add student</a>
     </div>
     {{#message}}
     <div class="alert alert-success" role="status">{{message}}</div>
     {{/message}}
     <section class="records-panel" aria-label="Student records">
-    <div class="form-group search-toolbar">
-        <label for="student-search">Search students by name, city or email</label>
-        <input type="search" class="form-control" id="student-search"
-               placeholder="Type a name, city or email" aria-controls="student-rows"
-               aria-describedby="student-search-status">
-        <small id="student-search-status" class="form-text text-muted" role="status" aria-live="polite"></small>
+    <div class="search-toolbar">
+        <div class="toolbar-grid">
+            <div class="toolbar-field">
+                <label for="student-search">Search records</label>
+                <input type="search" class="form-control" id="student-search"
+                       placeholder="Search name, city, state or email"
+                       aria-controls="student-rows" aria-describedby="student-search-status">
+            </div>
+            <div class="toolbar-field">
+                <label for="student-sort">Sort students</label>
+                <select class="form-control" id="student-sort" aria-controls="student-rows">
+                    <option value="original">Original order</option>
+                    <option value="name-asc">Name: A to Z</option>
+                    <option value="name-desc">Name: Z to A</option>
+                </select>
+            </div>
+        </div>
+        <div class="toolbar-footer">
+            <small id="student-search-status" class="form-text text-muted" role="status" aria-live="polite"></small>
+            <button class="clear-search" type="button" id="student-search-clear">Clear search</button>
+        </div>
     </div>
     <div class="table-responsive" role="region" aria-label="Student records table" tabindex="0">
     <table class="table table-hover">
@@ -36,13 +52,13 @@
         <tbody id="student-rows">
         {{#students}}
         <tr data-student-row>
-            <th scope="row" data-search-field>{{name}}</th>
-            <td>{{address}}</td>
-            <td data-search-field>{{city}}</td>
-            <td>{{state}}</td>
-            <td data-search-field>{{email}}</td>
-            <td>{{phone}}</td>
-            <td><a class="btn btn-outline-primary btn-sm" href="/supplier-update/{{id}}" aria-label="Edit {{name}}">Edit</a></td>
+            <th scope="row" data-label="Name" data-search-field>{{name}}</th>
+            <td data-label="Address">{{address}}</td>
+            <td data-label="City" data-search-field>{{city}}</td>
+            <td data-label="State" data-search-field>{{state}}</td>
+            <td data-label="Email" data-search-field>{{email}}</td>
+            <td data-label="Phone">{{phone}}</td>
+            <td data-label="Action"><a class="btn btn-outline-primary btn-sm" href="/supplier-update/{{id}}" aria-label="Edit {{name}}">Edit record</a></td>
         </tr>
         {{/students}}
         <tr id="student-no-results" hidden>
